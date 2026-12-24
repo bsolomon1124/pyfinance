@@ -531,7 +531,7 @@ class LongPutLadder(BearSpread):
         self.add_option(K=K1, price=price1, St=St, kind="put", pos="short")
 
 
-class ShortPutLadder(BearSpread):
+class ShortPutLadder(BullSpread):
     """Bull put spread combined with buying another lower-strike put."""
 
     def __init__(

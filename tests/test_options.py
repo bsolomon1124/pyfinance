@@ -141,3 +141,18 @@ def test_opstrats():
 
     assert np.allclose(straddle.payoff(), np.array([100.0, 100.0]), rtol=RTOL)
     assert np.allclose(straddle.profit(), np.array([-61.0, -61.0]), rtol=RTOL)
+
+
+def test_short_put_ladder():
+    # Long the two lower strikes and short the highest, for a net credit of 3.
+    ladder = ShortPutLadder(
+        St=np.array([70, 90, 95, 100, 105, 110, 120]),
+        K1=90,
+        K2=100,
+        K3=110,
+        price1=2,
+        price2=5,
+        price3=10,
+    )
+    np.testing.assert_allclose(ladder.payoff(), [10, -10, -10, -10, -5, 0, 0])
+    np.testing.assert_allclose(ladder.profit(), [13, -7, -7, -7, -2, 3, 3])

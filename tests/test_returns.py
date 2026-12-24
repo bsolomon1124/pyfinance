@@ -177,6 +177,33 @@ class TestTSeriesScalarStats:
         assert np.isfinite(daily_returns.sharpe_ratio())
         assert np.isfinite(daily_returns.sortino_ratio(freq="D"))
 
+    def test_sortino_annualizes_periodic_threshold(self):
+        returns = TSeries([0.05, -0.02] * 4, freq="QE")
+        annual_return = (1.05 * 0.98) ** 2 - 1
+        annual_threshold = 1.02**4 - 1
+        downside = np.sqrt(4 * 0.04**2 / 8) * np.sqrt(4)
+        expected = (annual_return - annual_threshold) / downside
+
+        assert np.isclose(returns.sortino_ratio(threshold=0.02), expected)
+        constant = pd.Series(0.02, index=returns.index)
+        result = returns.sortino_ratio(threshold=constant)
+        assert np.isscalar(result)
+        assert np.isclose(result, expected)
+
+    def test_sortino_aligns_threshold_before_compounding(self):
+        returns = TSeries([0.04, -0.02, 0.01, 0.03])
+        threshold = pd.Series([0.02, 0.01, 0.03, 0.01, 0.5], index=[2, 0, 1, 3, 4])
+        annual_return = 1.04 * 0.98 * 1.01 * 1.03 - 1
+        annual_threshold = 1.01 * 1.03 * 1.02 * 1.01 - 1
+        downside = np.sqrt((0.05**2 + 0.01**2) / 3) * np.sqrt(4)
+        result = returns.sortino_ratio(threshold=threshold, ddof=1, freq="QE")
+        assert np.isclose(result, (annual_return - annual_threshold) / downside)
+
+    def test_sortino_missing_threshold_for_observed_return(self):
+        returns = TSeries([0.02, -0.01, 0.04], freq="ME")
+        threshold = pd.Series([0.01, 0.02], index=[0, 2])
+        assert np.isnan(returns.sortino_ratio(threshold=threshold))
+
     def test_calmar_ratio_finite(self, daily_returns: TSeries):
         # Calmar = anlzd_ret / |max_drawdown|; defined unless max_dd == 0.
         val = daily_returns.calmar_ratio()

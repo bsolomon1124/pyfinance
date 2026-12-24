@@ -911,6 +911,11 @@ class TSeries(pd.Series):
         in the Sharpe ratio with downside deviation.
         [Source: CFA Institute]
 
+        The numerator compounds the returns and threshold over the same
+        horizon. Downside deviation uses the periodic threshold. Series
+        thresholds are aligned by index. A missing threshold for an
+        observed return gives NaN.
+
         Parameters
         ----------
         threshold : {float, TSeries, pd.Series}, default 0.
@@ -935,8 +940,14 @@ class TSeries(pd.Series):
         float
         """
 
-        stdev = self.semi_stdev(threshold=threshold, ddof=ddof, freq=freq)
-        return (self.anlzd_ret() - threshold) / stdev
+        freq = self.freq if freq is None else freq
+        hurdle = TSeries(threshold, index=self.index).where(self.notna())
+        if hurdle.count() != self.count():
+            return np.nan
+
+        stdev = self.semi_stdev(threshold=hurdle, ddof=ddof, freq=freq)
+        excess = self.anlzd_ret(freq=freq) - hurdle.anlzd_ret(freq=freq)
+        return excess / stdev
 
     def tracking_error(self, benchmark, ddof=0):
         """Standard deviation of excess returns.

@@ -32,6 +32,46 @@ def test_tseries_anlzd_ret_with_datetime_index(monthly_returns: TSeries):
     assert -1.0 < r < 1.0  # plausible range for synthetic data
 
 
+@pytest.mark.parametrize(("freq", "periods"), [("ME", 12), ("QE", 4), ("2ME", 6)])
+def test_anlzd_ret_counts_all_regular_calendar_returns(freq, periods):
+    # Drop stored frequency to exercise inference, as for a CSV-derived index.
+    index = pd.DatetimeIndex(
+        list(pd.date_range("2020-01-01", periods=periods, freq=freq))
+    )
+    returns = np.full(periods, 0.003)
+    dated = TSeries(returns, index=index)
+    undated = TSeries(returns, freq=freq)
+    assert dated.anlzd_ret() == pytest.approx(1.003**periods - 1)
+    assert dated.anlzd_ret() == pytest.approx(undated.anlzd_ret())
+
+
+def test_anlzd_ret_single_month_with_known_cadence():
+    index = pd.date_range("2020-01-31", periods=1, freq="ME")
+    assert TSeries([0.01], index=index).anlzd_ret() == pytest.approx(1.01**12 - 1)
+
+
+def test_anlzd_ret_uses_explicit_cadence_for_two_months():
+    index = pd.to_datetime(["2020-01-31", "2020-02-29"])
+    assert TSeries([0.01, 0.01], index=index).anlzd_ret(freq="ME") == pytest.approx(
+        1.01**12 - 1
+    )
+
+
+def test_anlzd_ret_keeps_elapsed_time_for_generic_offset():
+    index = pd.date_range("2020-01-02", periods=4, freq=pd.DateOffset(months=1))
+    years = (index[-1] - index[0]) / pd.Timedelta(days=365.25)
+    assert TSeries([0.01] * 4, index=index).anlzd_ret() == pytest.approx(
+        1.01 ** (4 / years) - 1
+    )
+
+
+def test_anlzd_ret_keeps_elapsed_time_for_irregular_dates():
+    index = pd.to_datetime(["2020-01-31", "2020-02-29", "2020-04-30", "2020-05-31"])
+    returns = TSeries([0.01] * len(index), index=index, freq="ME")
+    years = (index[-1] - index[0]) / pd.Timedelta(days=365.25)
+    assert returns.anlzd_ret() == pytest.approx(1.01 ** (len(index) / years) - 1)
+
+
 def test_tseries_anlzd_stdev_is_positive(monthly_returns: TSeries):
     vol = monthly_returns.anlzd_stdev(freq="ME")
     assert vol > 0

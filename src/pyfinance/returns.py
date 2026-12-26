@@ -37,6 +37,7 @@ from numpy import (
     nanstd,
     nansum,
 )
+from pandas.tseries import offsets
 
 from pyfinance import ols, utils
 
@@ -99,38 +100,91 @@ class TSeries(pd.Series):
     def anlzd_ret(self, freq=None):
         """Annualized (geometric) return.
 
+        For regular monthly, quarterly or yearly dates, each observation is
+        one complete return period, including the first. Other dated series
+        use the elapsed time between their first and last timestamps.
+
         Parameters
         ----------
         freq : str or None, default None
-            A frequency string used to create an annualization factor.
-            If None, `self.freq` will be used.  If that is also None,
-            a frequency will be inferred.  If none can be inferred,
-            an exception is raised.
-
-            It may be any frequency string or anchored offset string
-            recognized by Pandas, such as 'D', '5D', 'Q', 'Q-DEC', or
-            'BQS-APR'.
+            Frequency of consecutive periods when the index is not dated.
+            Defaults to `self.freq`, and is required if the index is not dated.
+            For dated data, an explicit frequency can establish the cadence
+            when it cannot be inferred, if it matches the timestamps.
 
         Returns
         -------
         float
         """
 
+        freq = freq if freq is not None else self.freq
         if isinstance(self.index, pd.DatetimeIndex):
-            # TODO: Could be more granular here,
-            #       for cases with < day frequency.
-            td = self.index[-1] - self.index[0]
-            n = td.total_seconds() / SECS_PER_CAL_YEAR
+            offset = self.index.freq
+            if offset is None and self.index.inferred_freq is not None:
+                offset = pd.tseries.frequencies.to_offset(self.index.inferred_freq)
+            if offset is None and isinstance(freq, str) and len(self.index):
+                try:
+                    candidate = pd.tseries.frequencies.to_offset(freq)
+                    if self.index.equals(
+                        pd.date_range(
+                            self.index[0], periods=len(self.index), freq=candidate
+                        )
+                    ):
+                        offset = candidate
+                except ValueError:
+                    pass  # The dated series can still use elapsed time.
+            calendar_offsets = (
+                (
+                    12,
+                    (
+                        offsets.MonthBegin,
+                        offsets.MonthEnd,
+                        offsets.BMonthBegin,
+                        offsets.BMonthEnd,
+                    ),
+                ),
+                (
+                    4,
+                    (
+                        offsets.QuarterBegin,
+                        offsets.QuarterEnd,
+                        offsets.BQuarterBegin,
+                        offsets.BQuarterEnd,
+                    ),
+                ),
+                (
+                    1,
+                    (
+                        offsets.YearBegin,
+                        offsets.YearEnd,
+                        offsets.BYearBegin,
+                        offsets.BYearEnd,
+                    ),
+                ),
+            )
+            periods_per_year = next(
+                (
+                    factor
+                    for factor, classes in calendar_offsets
+                    if isinstance(offset, classes)
+                ),
+                None,
+            )
+            if (
+                periods_per_year is not None
+                and offset is not None
+                and offset.n > 0
+                and len(self.index)
+            ):
+                n = len(self) * offset.n / periods_per_year
+            else:
+                td = self.index[-1] - self.index[0]
+                n = td.total_seconds() / SECS_PER_CAL_YEAR
         else:
-            # We don't have a datetime-like Index, so assume
-            # periods/dates are consecutive and simply count them.
-            # We do, however, need an explicit frequency.
-            freq = freq if freq is not None else self.freq
             if freq is None:
                 raise FrequencyError(
                     "Must specify a `freq` when a datetime-like index is not used."
                 )
-
             n = len(self) / utils.get_anlz_factor(freq)
         return nanprod(self.ret_rels()) ** (1.0 / n) - 1.0
 

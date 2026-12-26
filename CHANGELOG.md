@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Count every return period when annualizing regular monthly, quarterly and yearly
+  `TSeries` data, including the first dated return (#48).
+
 ### Changed
 
 - `LICENSE.txt` renamed to `LICENSE`; copyright years updated to 2017–2026; author name normalized to "Brad Solomon".

@@ -11,6 +11,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `LICENSE.txt` renamed to `LICENSE`; copyright years updated to 2017–2026; author name normalized to "Brad Solomon".
 
+### Fixed
+
+- `pyfinance.options.Strap`: pass its shared premium to both straddle legs
+  so the two-call, one-put strategy can be constructed.
+
 ## [2.0.2] - 2026-04-19
 
 ### Fixed

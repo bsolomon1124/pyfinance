@@ -379,22 +379,25 @@ class OpStrat:
     def grid(self, start=None, stop=None, St=None, **kwargs):
         """Grid-like representation of payoff & profit structure.
 
+        Unspecified bounds default to 75% and 125% of a reference price.
+        The reference is the maximum of the supplied or stored expiry
+        prices, or the mean strike if neither is provided.
+
         Returns
         -------
         tuple
             Tuple of `St` (price at expiry), `payoffs`, `profits`.
         """
 
-        lb = 0.75
-        rb = 1.25
-        if not any((start, stop, St)) and self.St is None:
-            St = np.mean([op.K for op in self.options], axis=0)
-            start = St * lb
-            stop = St * rb
-        elif not any((start, stop)):
+        if start is None or stop is None:
             St = self.St if St is None else St
-            start = np.max(St) * lb
-            stop = np.max(St) * rb
+            reference = (
+                np.mean([op.K for op in self.options]) if St is None else np.max(St)
+            )
+            if start is None:
+                start = reference * 0.75
+            if stop is None:
+                stop = reference * 1.25
         St = np.linspace(start, stop, **kwargs)
         payoffs = self.payoff(St=St)
         profits = self.profit(St=St)

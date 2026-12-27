@@ -210,3 +210,24 @@ class TestStripStrapShortStraddle:
         profit = s.profit()
         # Max profit at K, equals premium received (2 * price).
         assert np.isclose(profit[1], 20)
+
+
+class TestGrid:
+    def test_bounds_from_vector_expiry_prices(self):
+        strategy = options.Straddle(K=100, callprice=5, putprice=3)
+        spots, payoff, profit = strategy.grid(St=np.array([80, 120]), num=3)
+        np.testing.assert_allclose(spots, [90, 120, 150])
+        np.testing.assert_allclose(payoff, [10, 20, 50])
+        np.testing.assert_allclose(profit, [2, 12, 42])
+
+    def test_preserves_explicit_zero_bound(self):
+        strategy = options.Straddle(St=100, K=100, callprice=5, putprice=3)
+        spots, *_ = strategy.grid(start=0, stop=0, num=3)
+        np.testing.assert_array_equal(spots, [0, 0, 0])
+
+    def test_only_fills_in_the_missing_bound(self):
+        strategy = options.Straddle(St=100, K=100, callprice=5, putprice=3)
+        spots, *_ = strategy.grid(start=50, num=3)
+        np.testing.assert_allclose(spots, [50, 87.5, 125])
+        spots, *_ = strategy.grid(stop=95, num=3)
+        np.testing.assert_allclose(spots, [75, 85, 95])

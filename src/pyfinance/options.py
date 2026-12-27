@@ -423,7 +423,7 @@ class Strap(Straddle):
     """Combination of a straddle with a call.  Long 2 calls & 1 put at K."""
 
     def __init__(self, St=None, K=None, price=None):
-        super().__init__(St=St, K=K, price=price)
+        super().__init__(St=St, K=K, callprice=price, putprice=price)
         self.add_option(K=K, price=price, St=St, kind="call")
 
 

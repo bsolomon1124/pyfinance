@@ -201,6 +201,12 @@ class TestStripStrapShortStraddle:
         payoff = s.payoff()
         assert payoff[0] > payoff[2]
 
+    def test_strap_uses_two_calls_and_one_put_at_shared_price(self):
+        s = options.Strap(St=np.array([80, 100, 120]), K=100, price=5)
+
+        np.testing.assert_array_equal(s.payoff(), [20, 0, 40])
+        np.testing.assert_array_equal(s.profit(), [5, -15, 25])
+
     def test_short_straddle_caps_at_premium(self):
         s = options.ShortStraddle(
             St=np.array([80, 100, 120]),

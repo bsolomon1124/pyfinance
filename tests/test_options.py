@@ -141,3 +141,9 @@ def test_opstrats():
 
     assert np.allclose(straddle.payoff(), np.array([100.0, 100.0]), rtol=RTOL)
     assert np.allclose(straddle.profit(), np.array([-61.0, -61.0]), rtol=RTOL)
+
+
+def test_bear_spread_keeps_both_strike_attributes():
+    spread = BearSpread(St=105, K1=100, K2=110, price1=4, price2=8)
+    assert (spread.K1, spread.K2) == (100, 110)
+    np.testing.assert_allclose(spread.payoff(), 5.0)

@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `LICENSE.txt` renamed to `LICENSE`; copyright years updated to 2017–2026; author name normalized to "Brad Solomon".
 
+### Fixed
+
+- `BearSpread` retains both strike attributes instead of overwriting the lower strike.
+
 ## [2.0.2] - 2026-04-19
 
 ### Fixed

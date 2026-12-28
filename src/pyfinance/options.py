@@ -504,7 +504,7 @@ class BearSpread(OpStrat):
 
     def __init__(self, St=None, K1=None, K2=None, price1=None, price2=None, kind="put"):
         super().__init__(St=St)
-        self.K2 = K1
+        self.K1 = K1
         self.K2 = K2
         self.price1 = price1
         self.price2 = price2

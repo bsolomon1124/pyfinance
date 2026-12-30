@@ -176,9 +176,9 @@ class OLS:
         is given (and `x=None`), `y` is assumed to be the first column of
         `y` and `x` the remaining [1:] columns.
     has_const : bool, default False
-        Specifies whether `x` includes a user-supplied constant (a column
-        vector).  If False, it is added at instantiation.
-    use_const ; bool, default True
+        Specifies whether `x` already includes a constant column.  If False,
+        a constant is added only when `use_const=True`.
+    use_const : bool, default True
         Whether to include an intercept term in the model output.  Note the
         difference between has_const and use_const.  The former specifies
         whether a column vector of 1s is included in the input; the latter
@@ -408,8 +408,8 @@ class RollingOLS:
     window : int
         Length of each rolling window
     has_const : bool, default False
-        Specifies whether `x` includes a user-supplied constant (a column
-        vector).  If False, it is added at instantiation
+        Specifies whether `x` already includes a constant column.  If False,
+        a constant is added only when `use_const=True`
     use_const : bool, default True
         Whether to include an intercept term in the model output.  Note the
         difference between has_const and use_const.  The former specifies

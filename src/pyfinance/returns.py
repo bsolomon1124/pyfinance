@@ -30,7 +30,6 @@ import numpy as np
 import pandas as pd
 from numpy import (
     nancumprod,
-    nancumsum,
     nanmean,
     nanmin,
     nanprod,
@@ -459,7 +458,10 @@ class TSeries(pd.Series):
         return td
 
     def drawdown_start(self, return_date=False):
-        """The date of the peak at which most severe drawdown began.
+        """Date of the last observed peak up to the first deepest trough.
+
+        If the first observation is the trough, the duration is zero.
+        Return NaT when there are no observations.
 
         Parameters
         ----------
@@ -472,11 +474,12 @@ class TSeries(pd.Series):
         datetime.date or pandas._libs.tslib.Timestamp
         """
 
-        # Thank you @cᴏʟᴅsᴘᴇᴇᴅ
-        # https://stackoverflow.com/a/47892766/7954504
-        dd = self.drawdown_idx()
-        mask = nancumsum(dd == nanmin(dd.min)).astype(bool)
-        start = dd.mask(mask)[::-1].idxmax()
+        dd = self.drawdown_idx().dropna()
+        if dd.empty:
+            return pd.NaT
+        # Match drawdown_end's first trough, then choose the latest peak
+        # up to that point. Including the trough handles a first-day low.
+        start = dd.iloc[: dd.argmin() + 1].iloc[::-1].idxmax()
         if return_date:
             return start.date()
         return start

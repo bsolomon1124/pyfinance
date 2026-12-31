@@ -684,7 +684,7 @@ class TSeries(pd.Series):
         float
         """
 
-        return np.count_nonzero(self[self < threshold]) / self.count()
+        return (self < threshold).sum() / self.count()
 
     def pct_positive(self, threshold=0.0):
         """Pct. of periods in which `self` is greater than `threshold.`
@@ -698,7 +698,7 @@ class TSeries(pd.Series):
         float
         """
 
-        return np.count_nonzero(self[self > threshold]) / self.count()
+        return (self > threshold).sum() / self.count()
 
     def recov_date(self, return_date=False):
         """Drawdown recovery date.

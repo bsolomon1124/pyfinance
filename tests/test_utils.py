@@ -230,3 +230,18 @@ def test_appender_decorator_adds_params_section():
     assert "Original docstring." in fn.__doc__
     assert "x : int" in fn.__doc__
     assert "y : str" in fn.__doc__
+
+
+@pytest.mark.parametrize("window", [1, 4])
+@pytest.mark.parametrize("columns", [1, 2])
+def test_rolling_windows_keeps_window_axes(window, columns):
+    values = np.arange(4 * columns).reshape(4, columns)
+    expected = np.stack([values[i : i + window] for i in range(5 - window)])
+    if columns == 1:
+        expected = expected[:, :, 0]
+    np.testing.assert_array_equal(utils.rolling_windows(values, window), expected)
+
+
+def test_rolling_windows_single_observation():
+    result = utils.rolling_windows(np.array([4]), 1)
+    np.testing.assert_array_equal(result, [[4]])

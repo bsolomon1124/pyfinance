@@ -759,13 +759,11 @@ def rolling_windows(a, window):
         a = a.reshape(-1, 1)
     shape = (a.shape[0] - window + 1, window, *a.shape[1:])
     strides = (a.strides[0], *a.strides)
-    windows = np.squeeze(
-        np.lib.stride_tricks.as_strided(a, shape=shape, strides=strides)
-    )
-    # In cases where window == len(a), we actually want to "unsqueeze" to 2d.
-    #     I.e., we still want a "windowed" structure with 1 window.
-    if windows.ndim == 1:
-        windows = np.atleast_2d(windows)
+    windows = np.lib.stride_tricks.as_strided(a, shape=shape, strides=strides)
+    # Only a single variable is optional. A single window or a one-step
+    # window still needs its own axis for downstream rolling regressions.
+    if a.ndim == 2 and a.shape[1] == 1:
+        return windows[:, :, 0]
     return windows
 
 

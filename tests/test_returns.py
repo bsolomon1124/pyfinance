@@ -301,3 +301,21 @@ class TestMiscTSeriesHelpers:
     ):
         assert np.isfinite(daily_returns.tstat_alpha(daily_benchmark))
         assert np.isfinite(daily_returns.tstat_beta(daily_benchmark))
+
+
+def test_threshold_fractions_include_qualifying_zero_returns():
+    returns = TSeries([-0.02, 0.0, 0.02, np.nan])
+    assert returns.pct_negative(0.01) == pytest.approx(2 / 3)
+    assert returns.pct_positive(-0.01) == pytest.approx(2 / 3)
+    assert returns.pct_negative() == pytest.approx(1 / 3)
+    assert returns.pct_positive() == pytest.approx(1 / 3)
+
+    threshold = pd.Series([-0.02, 0.01, 0.01, 0.0])
+    assert returns.pct_negative(threshold) == pytest.approx(1 / 3)
+    assert returns.pct_positive(threshold) == pytest.approx(1 / 3)
+
+
+def test_threshold_fractions_skip_nullable_missing_returns():
+    returns = TSeries([0.0, 0.02, pd.NA], dtype="Float64")
+    assert returns.pct_negative(0.01) == pytest.approx(0.5)
+    assert returns.pct_positive(-0.01) == pytest.approx(1.0)

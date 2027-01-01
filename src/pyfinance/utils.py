@@ -368,11 +368,11 @@ def dropcols(df, start=None, end=None):
 
     if isinstance(df, Series):
         raise ValueError("func only applies to `pd.DataFrame`")
-    if start is None:
-        start = df.index[0]
-    if end is None:
-        end = df.index[-1]
-    subset = df.index[(df.index >= start) & (df.index <= end)]
+    subset = df.index
+    if start is not None:
+        subset = subset[subset >= start]
+    if end is not None:
+        subset = subset[subset <= end]
     return df.dropna(axis=1, subset=subset)
 
 

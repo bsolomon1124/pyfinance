@@ -230,3 +230,19 @@ def test_appender_decorator_adds_params_section():
     assert "Original docstring." in fn.__doc__
     assert "x : int" in fn.__doc__
     assert "y : str" in fn.__doc__
+
+
+def test_dropcols_unsorted_index_and_open_bounds():
+    dates = pd.to_datetime(["2020-01-03", "2020-01-01", "2020-01-02"])
+    df = pd.DataFrame(
+        {"early": [1, np.nan, 3], "late": [np.nan, 2, 3], "ok": [1, 2, 3]},
+        index=dates,
+    )
+    pd.testing.assert_frame_equal(utils.dropcols(df), df[["ok"]])
+    pd.testing.assert_frame_equal(
+        utils.dropcols(df, start="2020-01-03"), df[["early", "ok"]]
+    )
+    pd.testing.assert_frame_equal(
+        utils.dropcols(df, end="2020-01-01"), df[["late", "ok"]]
+    )
+    pd.testing.assert_frame_equal(utils.dropcols(df.iloc[:0]), df.iloc[:0])

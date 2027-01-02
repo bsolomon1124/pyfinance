@@ -11,6 +11,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `LICENSE.txt` renamed to `LICENSE`; copyright years updated to 2017–2026; author name normalized to "Brad Solomon".
 
+### Fixed
+
+- `TSeries.drawdown_start` now selects a peak at or before the first
+  deepest trough. Later recoveries no longer make `drawdown_length` negative.
+
 ## [2.0.2] - 2026-04-19
 
 ### Fixed

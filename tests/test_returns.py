@@ -189,6 +189,34 @@ class TestTSeriesScalarStats:
 
 
 class TestTSeriesDrawdown:
+    @pytest.mark.parametrize(
+        ("returns", "peak", "trough"),
+        [
+            ([0.25, -0.5, 1.0, 0.25], 0, 1),  # New high after recovery
+            ([0.25, 0.0, -0.5, 1.0, -0.5], 1, 2),  # Tied peaks and troughs
+            ([0.25, -0.25, -0.25, 0.125], 0, 2),  # No recovery
+            ([-0.5, 1.0, 0.25], 0, 0),  # Trough on the first day
+            ([0.125, 0.25, 0.5], 0, 0),  # No drawdown
+            ([np.nan, 0.25, -0.5, 1.0], 1, 2),  # Missing observation
+        ],
+    )
+    def test_drawdown_peak_precedes_first_trough(self, returns, peak, trough):
+        dates = pd.date_range("2024-01-01", periods=len(returns), freq="3D", tz="UTC")
+        series = TSeries(returns, index=dates)
+        assert series.drawdown_start() == dates[peak]
+        assert series.drawdown_start(return_date=True) == dates[peak].date()
+        assert series.drawdown_end() == dates[trough]
+        assert series.drawdown_length() == dates[trough] - dates[peak]
+        assert series.drawdown_length(return_int=True) == 3 * (trough - peak)
+
+    @pytest.mark.parametrize("values", [[], [np.nan, np.nan]])
+    def test_drawdown_start_without_observations(self, values):
+        series = TSeries(
+            values, index=pd.date_range("2024-01-01", periods=len(values)), dtype=float
+        )
+        assert pd.isna(series.drawdown_start())
+        assert pd.isna(series.drawdown_start(return_date=True))
+
     def test_max_drawdown_equal_to_min_of_drawdown_idx(self, daily_returns: TSeries):
         assert np.isclose(
             daily_returns.max_drawdown(), daily_returns.drawdown_idx().min()

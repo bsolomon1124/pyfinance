@@ -150,6 +150,32 @@ def test_dropcols_removes_nan_columns():
     assert "bad" not in out.columns
 
 
+def test_dropcols_unsorted_index_and_open_bounds():
+    dates = pd.to_datetime(["2020-01-03", "2020-01-01", "2020-01-02"])
+    df = pd.DataFrame(
+        {"early": [1, np.nan, 3], "late": [np.nan, 2, 3], "ok": [1, 2, 3]},
+        index=dates,
+    )
+    pd.testing.assert_frame_equal(utils.dropcols(df), df[["ok"]])
+    pd.testing.assert_frame_equal(
+        utils.dropcols(df, start="2020-01-03"), df[["early", "ok"]]
+    )
+    pd.testing.assert_frame_equal(
+        utils.dropcols(df, end="2020-01-01"), df[["late", "ok"]]
+    )
+    pd.testing.assert_frame_equal(utils.dropcols(df.iloc[:0]), df.iloc[:0])
+
+
+def test_dropcols_includes_every_row_at_repeated_bounds():
+    dates = pd.to_datetime(["2020-01-02", "2020-01-03", "2020-01-02", "2020-01-01"])
+    df = pd.DataFrame(
+        {"inside": [1, 2, np.nan, 4], "outside": [1, np.nan, 3, 4]},
+        index=dates,
+    )
+    result = utils.dropcols(df, start="2020-01-02", end="2020-01-02")
+    pd.testing.assert_frame_equal(result, df[["outside"]])
+
+
 def test_encode_one_hot_on_strings():
     out = utils.encode("the cat sat", "the dog sat")
     # Both sentences share "the" and "sat"; each should be a 1/0 vector.
@@ -230,19 +256,3 @@ def test_appender_decorator_adds_params_section():
     assert "Original docstring." in fn.__doc__
     assert "x : int" in fn.__doc__
     assert "y : str" in fn.__doc__
-
-
-def test_dropcols_unsorted_index_and_open_bounds():
-    dates = pd.to_datetime(["2020-01-03", "2020-01-01", "2020-01-02"])
-    df = pd.DataFrame(
-        {"early": [1, np.nan, 3], "late": [np.nan, 2, 3], "ok": [1, 2, 3]},
-        index=dates,
-    )
-    pd.testing.assert_frame_equal(utils.dropcols(df), df[["ok"]])
-    pd.testing.assert_frame_equal(
-        utils.dropcols(df, start="2020-01-03"), df[["early", "ok"]]
-    )
-    pd.testing.assert_frame_equal(
-        utils.dropcols(df, end="2020-01-01"), df[["late", "ok"]]
-    )
-    pd.testing.assert_frame_equal(utils.dropcols(df.iloc[:0]), df.iloc[:0])
